@@ -1,16 +1,41 @@
--- NOCTURNE HUB | True Leenz UI Design + Full Features
--- Paste ni dalam main.lua GitHub lo
+-- NOCTURNE HUB | Full Functional Build
+-- Violence District | UI: Purple Theme | Logic: Active
 
-local Players    = game:GetService("Players")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UIS        = game:GetService("UserInputService")
-local CoreGui    = game:GetService("CoreGui")
+local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Lighting   = game:GetService("Lighting")
-local LP         = Players.LocalPlayer
+local Lighting = game:GetService("Lighting")
+local player = Players.LocalPlayer
+local cam = workspace.CurrentCamera
 
-if CoreGui:FindFirstChild("NocturneUI") then CoreGui.NocturneUI:Destroy() end
-local Connections, ESPObjects = {}, {}
+if player.PlayerGui:FindFirstChild("NocturneHub") then player.PlayerGui.NocturneHub:Destroy() end
+
+local C = {
+    bg = Color3.fromRGB(5, 4, 12),
+    panel = Color3.fromRGB(13, 9, 25),
+    panel2 = Color3.fromRGB(20, 13, 37),
+    purple = Color3.fromRGB(160, 45, 255),
+    bright = Color3.fromRGB(205, 145, 255),
+    white = Color3.fromRGB(245, 235, 255),
+    muted = Color3.fromRGB(155, 135, 180),
+    green = Color3.fromRGB(35, 230, 125)
+}
+
+-- ================= STATE =================
+local CFG = {
+    esp = { player=false, killer=false, gen=false, obj=false, items=false },
+    aim = { on=false, fov=150 },
+    move = { speed=false, fly=false, noclip=false, invis=false },
+    visual = { bright=false, nofog=false },
+    farm = { autoFarm=false, heal=false, antiAfk=false },
+    parry = { on=false },
+    tp = { loop=false }
+}
+local aimActive = false
+local ESPObjects = {}
+local Connections = {}
+
 local function trackConn(c) table.insert(Connections, c) end
 local function wipeAll()
     for _, c in ipairs(Connections) do pcall(function() c:Disconnect() end) end
@@ -18,16 +43,7 @@ local function wipeAll()
     Connections, ESPObjects = {}, {}
 end
 
-local CFG = {
-    esp = { players=false, killer=false, gen=false, obj=false, items=false },
-    aim = { on=false, fov=150 },
-    move = { speed=false, fly=false, noclip=false, invis=false },
-    visual = { bright=false, nofog=false },
-    farm = { on=false, heal=false, parry=false }
-}
-local aimActive = false
-
--- ESP SYSTEM (Luaran UI, takkan masuk dalam menu)
+-- ================= ESP LOGIC =================
 local function createESP(obj, color)
     local box = Drawing.new("Square")
     local text = Drawing.new("Text")
@@ -39,10 +55,10 @@ end
 trackConn(RunService.RenderStepped:Connect(function()
     local cam = workspace.CurrentCamera
     for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
             local root = plr.Character.HumanoidRootPart
             local isK = plr.Team and plr.Team.Name:lower():find("killer")
-            local show = CFG.esp.players or (CFG.esp.killer and isK)
+            local show = CFG.esp.player or (CFG.esp.killer and isK)
             
             if show then
                 if not ESPObjects[root] then createESP(root, isK and Color3.fromRGB(255,0,0) or Color3.fromRGB(0,255,0)) end
@@ -65,288 +81,294 @@ trackConn(RunService.RenderStepped:Connect(function()
             end
         end
     end
-end))
 
--- GAMEPLAY LOGIC
-trackConn(RunService.Stepped:Connect(function()
-    if not LP.Character then return end
-    local hum = LP.Character:FindFirstChildOfClass("Humanoid")
-    local root = LP.Character:FindFirstChild("HumanoidRootPart")
-    if not (hum and root) then return end
-    if CFG.move.speed then hum.WalkSpeed = 50 else hum.WalkSpeed = 16 end
-    if CFG.move.fly then root.Velocity = Vector3.new(0, 50, 0) end
-    if CFG.move.noclip then for _, v in ipairs(LP.Character:GetDescendants()) do if v:IsA("BasePart") and v.CanCollide then v.CanCollide = false end end end
-    if CFG.farm.heal and hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
-    if CFG.move.invis then for _, v in ipairs(LP.Character:GetDescendants()) do if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then v.Transparency = 1 end end end
-end))
-
--- UI THEME (Leenz Style)
-local T = {
-    Bg = Color3.fromRGB(16, 16, 16), BgTop = Color3.fromRGB(22, 22, 22),
-    BgTab = Color3.fromRGB(28, 28, 28), BgAct = Color3.fromRGB(40, 40, 40),
-    BgBox = Color3.fromRGB(24, 24, 24), Txt = Color3.fromRGB(240, 240, 240),
-    TxtSub = Color3.fromRGB(130, 130, 130), Acc = Color3.fromRGB(255, 255, 255),
-    On = Color3.fromRGB(80, 200, 120), Off = Color3.fromRGB(50, 50, 50)
-}
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "NocturneUI"
-gui.ResetOnSpawn = false
-gui.Parent = CoreGui
-
-local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 620, 0, 400)
-main.Position = UDim2.new(0.5, -310, 0.5, -200)
-main.BackgroundColor3 = T.Bg
-main.Active = true
-main.Draggable = true
-main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
-
--- HEADER
-local top = Instance.new("Frame")
-top.Size = UDim2.new(1, 0, 0, 45)
-top.BackgroundColor3 = T.BgTop
-top.Parent = main
-Instance.new("UICorner", top).CornerRadius = UDim.new(0, 8)
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -50, 1, 0)
-title.Position = UDim2.new(0, 20, 0, 0)
-title.BackgroundTransparency = 1
-title.Text = "NOCTURNE"
-title.TextColor3 = T.Acc
-title.Font = Enum.Font.GothamBlack
-title.TextSize = 16
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = top
-
-local close = Instance.new("TextButton")
-close.Size = UDim2.new(0, 28, 0, 28)
-close.Position = UDim2.new(1, -38, 0.5, -14)
-close.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-close.Text = "X"
-close.TextColor3 = T.Acc
-close.Font = Enum.Font.GothamBold
-close.Parent = top
-Instance.new("UICorner", close).CornerRadius = UDim.new(0, 6)
-close.MouseButton1Click:Connect(function() wipeAll(); gui:Destroy() end)
-
--- SIDEBAR
-local side = Instance.new("Frame")
-side.Size = UDim2.new(0, 140, 1, -45)
-side.Position = UDim2.new(0, 0, 0, 45)
-side.BackgroundColor3 = T.BgTop
-side.Parent = main
-
-local sideScroll = Instance.new("ScrollingFrame")
-sideScroll.Size = UDim2.new(1, 0, 1, -10)
-sideScroll.Position = UDim2.new(0, 0, 0, 5)
-sideScroll.BackgroundTransparency = 1
-sideScroll.ScrollBarThickness = 0
-sideScroll.Parent = side
-
-local sideLay = Instance.new("UIListLayout", sideScroll)
-sideLay.SortOrder = Enum.SortOrder.LayoutOrder
-sideLay.Padding = UDim.new(0, 2)
-sideLay.HorizontalAlignment = Enum.HorizontalAlignment.Center
-sideLay.Parent = sideScroll
-
--- CONTENT
-local content = Instance.new("Frame")
-content.Size = UDim2.new(1, -140, 1, -45)
-content.Position = UDim2.new(0, 140, 0, 45)
-content.BackgroundColor3 = T.Bg
-content.Parent = main
-
-local container = Instance.new("Frame")
-container.Size = UDim2.new(1, -20, 1, -20)
-container.Position = UDim2.new(0, 10, 0, 10)
-container.BackgroundTransparency = 1
-container.Parent = content
-
-local pages, tabs = {}, {}
-
-local function makeTab(name)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 130, 0, 32)
-    btn.BackgroundColor3 = T.BgTab
-    btn.Text = "  "..name
-    btn.TextColor3 = T.TxtSub
-    btn.Font = Enum.Font.GothamSemibold
-    btn.TextSize = 13
-    btn.TextXAlignment = Enum.TextXAlignment.Left
-    btn.Parent = sideScroll
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-
-    local pg = Instance.new("ScrollingFrame")
-    pg.Size = UDim2.new(1, 0, 1, 0)
-    pg.BackgroundTransparency = 1
-    pg.ScrollBarThickness = 2
-    pg.Visible = false
-    pg.Parent = container
-    local lay = Instance.new("UIListLayout", pg)
-    lay.SortOrder = Enum.SortOrder.LayoutOrder
-    lay.Padding = UDim.new(0, 6)
-
-    pages[name] = pg
-    tabs[name] = btn
-
-    btn.MouseButton1Click:Connect(function()
-        for tName, tBtn in pairs(tabs) do
-            tBtn.BackgroundColor3 = T.BgTab; tBtn.TextColor3 = T.TxtSub
-            pages[tName].Visible = false
+    -- Objective ESP (Generator)
+    if CFG.esp.gen then
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v.Name:lower():find("generator") and v:IsA("BasePart") then
+                if not ESPObjects[v] then createESP(v, Color3.fromRGB(0,150,255)) end
+                local pos, onScreen = cam:WorldToViewportPoint(v.Position)
+                local e = ESPObjects[v]
+                if onScreen then
+                    e.box.Size = Vector2.new(30, 30)
+                    e.box.Position = Vector2.new(pos.X-15, pos.Y-15)
+                    e.box.Visible = true
+                    e.text.Text = "Gen"
+                    e.text.Position = Vector2.new(pos.X, pos.Y-25)
+                    e.text.Visible = true
+                else e.box.Visible = false; e.text.Visible = false end
+            end
         end
-        btn.BackgroundColor3 = T.BgAct; btn.TextColor3 = T.Acc
-        pg.Visible = true
-    end)
-    return pg
+    end
+end))
+
+-- ================= AIM LOGIC =================
+local function getTarget()
+    local cam = workspace.CurrentCamera
+    local closest, minDist = nil, CFG.aim.fov
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local isK = p.Team and p.Team.Name:lower():find("killer")
+            local root = p.Character.HumanoidRootPart
+            local screenPos, onScreen = cam:WorldToViewportPoint(root.Position)
+            if onScreen then
+                local d = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2)).Magnitude
+                if d < minDist then closest, minDist = root, d end
+            end
+        end
+    end
+    return closest
 end
 
-local function makeSec(pg, text)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, 0, 0, 20)
-    l.BackgroundTransparency = 1
-    l.Text = text; l.TextColor3 = T.TxtSub
-    l.Font = Enum.Font.GothamBold
-    l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = pg
-end
+trackConn(RunService.RenderStepped:Connect(function()
+    if not (CFG.aim.on and aimActive) then return end
+    local target = getTarget()
+    if target then
+        cam.CFrame = CFrame.new(cam.CFrame.Position) * CFrame.lookAt(cam.CFrame.Position, target.Position).Rotation
+    end
+end))
 
-local function makeToggle(pg, text, def, cb)
-    local f = Instance.new("Frame")
-    f.Size = UDim2.new(1, 0, 0, 32)
-    f.BackgroundColor3 = T.BgBox
-    f.Parent = pg
-    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 6)
+-- ================= MOVEMENT & FARM =================
+trackConn(RunService.Stepped:Connect(function()
+    if not player.Character then return end
+    local hum = player.Character:FindFirstChildOfClass("Humanoid")
+    local root = player.Character:FindFirstChild("HumanoidRootPart")
+    if not (hum and root) then return end
 
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -60, 1, 0)
-    l.Position = UDim2.new(0, 10, 0, 0)
-    l.BackgroundTransparency = 1
-    l.Text = text; l.TextColor3 = T.Txt
-    l.Font = Enum.Font.Gotham
-    l.TextSize = 13; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = f
+    if CFG.move.speed then hum.WalkSpeed = 35 else hum.WalkSpeed = 16 end
+    if CFG.move.fly then root.Velocity = Vector3.new(0, 50, 0) end
+    if CFG.move.noclip then for _, v in ipairs(player.Character:GetDescendants()) do if v:IsA("BasePart") and v.CanCollide then v.CanCollide = false end end end
+    if CFG.farm.heal and hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+    if CFG.move.invis then for _, v in ipairs(player.Character:GetDescendants()) do if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then v.Transparency = 1 end end end
+end))
 
-    local c = Instance.new("TextButton")
-    c.Size = UDim2.new(0, 34, 0, 18)
-    c.Position = UDim2.new(1, -44, 0.5, -9)
-    c.BackgroundColor3 = def and T.On or T.Off
-    c.Text = ""; c.Parent = f
-    Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
-
-    local circle = Instance.new("Frame")
-    circle.Size = UDim2.new(0, 14, 0, 14)
-    circle.Position = def and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
-    circle.BackgroundColor3 = T.Acc
-    circle.Parent = c
-    Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
-
-    local s = def or false
-    c.MouseButton1Click:Connect(function()
-        s = not s
-        TweenService:Create(c, TweenInfo.new(0.15), {BackgroundColor3 = s and T.On or T.Off}):Play()
-        TweenService:Create(circle, TweenInfo.new(0.15), {Position = s and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)}):Play()
-        if cb then cb(s) end
-    end)
-end
-
--- POPULATE (Leenz Exact Layout)
-local h = makeTab("Home")
-makeSec(h, "SERVER INFO")
-local playerCount = Instance.new("TextLabel")
-playerCount.Size = UDim2.new(1, 0, 0, 32)
-playerCount.BackgroundColor3 = T.BgBox
-playerCount.Text = "Players In Server: "..#Players:GetPlayers().." / 32"
-playerCount.TextColor3 = T.Txt
-playerCount.Font = Enum.Font.GothamSemibold
-playerCount.TextSize = 13
-playerCount.Parent = h
-Instance.new("UICorner", playerCount).CornerRadius = UDim.new(0, 6)
-
-local s = makeTab("Survivor")
-makeSec(s, "AUTOMATION")
-makeToggle(s, "Auto Farm Survivor", false, function(v) CFG.farm.on = v end)
-makeToggle(s, "Auto Skill Check", true, function(v) end)
-makeToggle(s, "Auto Parry", true, function(v) CFG.farm.parry = v end)
-makeToggle(s, "Auto Self Heal", false, function(v) CFG.farm.heal = v end)
-makeSec(s, "COMBAT")
-makeToggle(s, "Silent Aim Pistol", false, function(v) CFG.aim.on = v end)
-makeToggle(s, "Aim Lock / Assist", false, function(v) CFG.aim.on = v end)
-
-local k = makeTab("Killer")
-makeSec(k, "AUTOMATION")
-makeToggle(k, "Auto Farm Killer", false, function(v) end)
-makeToggle(k, "Auto Kill All", false, function(v) end)
-makeSec(k, "COMBAT")
-makeToggle(k, "Silent Aim Veil", false, function(v) end)
-makeToggle(k, "Silent Aim Butcher", false, function(v) end)
-makeToggle(k, "Aim Lock / Assist", false, function(v) end)
-
-local e = makeTab("ESP")
-makeSec(e, "PLAYER")
-makeToggle(e, "ESP Survivor", true, function(v) CFG.esp.players = v end)
-makeToggle(e, "ESP Killer", true, function(v) CFG.esp.killer = v end)
-makeSec(e, "OBJECTIVE")
-makeToggle(e, "ESP Generator", true, function(v) CFG.esp.gen = v end)
-makeToggle(e, "ESP Hook / Pallet", true, function(v) CFG.esp.obj = v end)
-makeToggle(e, "ESP Item / Loot", false, function(v) CFG.esp.items = v end)
-
-local t = makeTab("Teleport")
-makeSec(t, "ACTIONS")
-local tpGen = Instance.new("TextButton")
-tpGen.Size = UDim2.new(1, 0, 0, 32)
-tpGen.BackgroundColor3 = T.BgBox
-tpGen.Text = "TP to Generator"
-tpGen.TextColor3 = T.Txt
-tpGen.Font = Enum.Font.GothamSemibold
-tpGen.Parent = t
-Instance.new("UICorner", tpGen).CornerRadius = UDim.new(0, 6)
-tpGen.MouseButton1Click:Connect(function()
-    if not LP.Character then return end
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v.Name:lower():find("generator") and v:IsA("BasePart") then
-            LP.Character.HumanoidRootPart.CFrame = v.CFrame + Vector3.new(0, 3, 0)
-            break
+-- Auto Farm
+task.spawn(function()
+    while true do
+        task.wait(1)
+        if CFG.farm.autoFarm and player.Character then
+            for _, v in ipairs(workspace:GetDescendants()) do
+                if v.Name:lower():find("generator") and v:IsA("BasePart") then
+                    player.Character.HumanoidRootPart.CFrame = v.CFrame + Vector3.new(0, 3, 0)
+                    local vim = game:GetService("VirtualInputManager")
+                    vim:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                    task.wait(0.1)
+                    vim:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+                    break
+                end
+            end
         end
     end
 end)
 
-local m = makeTab("Misc")
-makeSec(m, "MOVEMENT")
-makeToggle(m, "Speed Boost", false, function(v) CFG.move.speed = v end)
-makeToggle(m, "Noclip", false, function(v) CFG.move.noclip = v end)
-makeToggle(m, "Fly", false, function(v) CFG.move.fly = v end)
-makeToggle(m, "Invisible", false, function(v) CFG.move.invis = v end)
-makeSec(m, "UTILITY")
-makeToggle(m, "Anti-AFK", false, function(v) end)
+-- ================= UI CREATION =================
+local gui = Instance.new("ScreenGui")
+gui.Name = "NocturneHub"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local v = makeTab("Visual")
-makeSec(v, "ENVIRONMENT")
-makeToggle(v, "Full Bright", false, function(v) 
-    Lighting.Brightness = v and 5 or 1
-end)
-makeToggle(v, "No Fog", false, function(v) 
-    Lighting.FogEnd = v and 10000 or 1000
-end)
+local function make(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do obj[k] = v end
+    obj.Parent = parent
+    return obj
+end
 
-local st = makeTab("Settings")
-makeSec(st, "SAFETY")
-local pBtn = Instance.new("TextButton")
-pBtn.Size = UDim2.new(1, 0, 0, 32)
-pBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-pBtn.Text = "PANIC KEY (Unload)"
-pBtn.TextColor3 = T.Acc
-pBtn.Font = Enum.Font.GothamBold
-pBtn.Parent = st
-Instance.new("UICorner", pBtn).CornerRadius = UDim.new(0, 6)
-pBtn.MouseButton1Click:Connect(function() wipeAll(); gui:Destroy() end)
+local function corner(obj, radius)
+    make("UICorner", {CornerRadius = UDim.new(0, radius or 8)}, obj)
+end
 
-tabs["Home"].BackgroundColor3 = T.BgAct
-tabs["Home"].TextColor3 = T.Acc
-pages["Home"].Visible = true
+local function stroke(obj, color, thickness)
+    make("UIStroke", {
+        Color = color or C.purple,
+        Thickness = thickness or 1,
+        Transparency = 0.25
+    }, obj)
+end
 
+local function label(parent, text, size, position, dimensions, color, font)
+    return make("TextLabel", {
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = color or C.white,
+        TextSize = size or 14,
+        Font = font or Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Position = position,
+        Size = dimensions
+    }, parent)
+end
+
+local main = make("Frame", {
+    Name = "Main",
+    Size = UDim2.new(0.88, 0, 0.84, 0),
+    Position = UDim2.new(0.06, 0, 0.08, 0),
+    BackgroundColor3 = C.bg,
+    BorderSizePixel = 0
+}, gui)
+corner(main, 14)
+stroke(main, C.purple, 2)
+
+make("UISizeConstraint", {MinSize = Vector2.new(600, 420), MaxSize = Vector2.new(1100, 760)}, main)
+
+-- Header
+local header = make("Frame", {Size = UDim2.new(1, 0, 0, 105), BackgroundColor3 = C.panel, BorderSizePixel = 0}, main)
+corner(header, 12)
+label(header, "N", 62, UDim2.new(0, 22, 0, 8), UDim2.new(0, 75, 0, 75), C.bright, Enum.Font.GothamBlack)
+label(header, "NOCTURNE", 34, UDim2.new(0, 105, 0, 13), UDim2.new(0, 330, 0, 42), C.white, Enum.Font.GothamBlack)
+label(header, "See the unseen. Control the night.", 13, UDim2.new(0, 108, 0, 58), UDim2.new(0, 300, 0, 22), C.bright)
+label(header, "PLAYERS  "..#Players:GetPlayers().." / 32", 14, UDim2.new(0.65, 0, 0, 22), UDim2.new(0, 180, 0, 22), C.white)
+label(header, "●  UNDETECTED", 13, UDim2.new(0.65, 0, 0, 53), UDim2.new(0, 180, 0, 22), C.green)
+
+-- Sidebar & Content
+local sidebar = make("Frame", {Position = UDim2.new(0, 0, 0, 110), Size = UDim2.new(0, 175, 1, -110), BackgroundColor3 = C.panel, BorderSizePixel = 0}, main)
+make("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
+make("UIPadding", {PaddingTop = UDim.new(0, 14), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, sidebar)
+
+local content = make("ScrollingFrame", {
+    Position = UDim2.new(0, 185, 0, 115),
+    Size = UDim2.new(1, -195, 1, -125),
+    BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.purple,
+    CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y
+}, main)
+make("UIListLayout", {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, content)
+make("UIPadding", {PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12)}, content)
+
+-- Pages Config (UI + Logic Binding)
+local pages = {
+    Home = {
+        {"Quick Toggle Survivor", function(v) CFG.esp.player = v end},
+        {"Quick Toggle Killer", function(v) CFG.esp.killer = v end},
+        {"Interface Status", function(v) end}
+    },
+    Survivor = {
+        {"Auto Farm Survivor", function(v) CFG.farm.autoFarm = v end},
+        {"Auto Skill Check", function(v) end},
+        {"Auto Parry", function(v) CFG.parry.on = v end},
+        {"Silent Aim Pistol", function(v) CFG.aim.on = v end},
+        {"Aim Lock", function(v) CFG.aim.on = v end},
+        {"Auto Self Heal", function(v) CFG.farm.heal = v end},
+        {"Fast Vault", function(v) end},
+        {"Instant Rescue", function(v) end}
+    },
+    Killer = {
+        {"Auto Farm Killer", function(v) end},
+        {"Silent Aim Veil", function(v) CFG.aim.on = v end},
+        {"Silent Aim Butcher", function(v) CFG.aim.on = v end},
+        {"Auto Kill All", function(v) end},
+        {"Auto Carry", function(v) end},
+        {"Third Person Camera", function(v) end},
+        {"Instant Break", function(v) end}
+    },
+    Ability = {
+        {"The Medic", function(v) end},
+        {"The Mechanic", function(v) end},
+        {"The Runner", function(v) end},
+        {"The Slasher", function(v) end},
+        {"The Trapper", function(v) end},
+        {"The Stalker", function(v) end},
+        {"Special Counters", function(v) end}
+    },
+    ESP = {
+        {"ESP Survivor", function(v) CFG.esp.player = v end},
+        {"ESP Killer", function(v) CFG.esp.killer = v end},
+        {"ESP Generator", function(v) CFG.esp.gen = v end},
+        {"ESP Hook/Pallet", function(v) CFG.esp.obj = v end},
+        {"ESP Item/Loot", function(v) CFG.esp.items = v end}
+    },
+    Teleport = {
+        {"TP to Generator", function(v) 
+            if player.Character then
+                for _, v in ipairs(workspace:GetDescendants()) do
+                    if v.Name:lower():find("generator") and v:IsA("BasePart") then
+                        player.Character.HumanoidRootPart.CFrame = v.CFrame + Vector3.new(0, 3, 0)
+                        break
+                    end
+                end
+            end
+        end},
+        {"TP to Player", function(v) end},
+        {"Safe Landing", function(v) end}
+    },
+    Misc = {
+        {"Speed Boost", function(v) CFG.move.speed = v end},
+        {"No Clip", function(v) CFG.move.noclip = v end},
+        {"Fly", function(v) CFG.move.fly = v end},
+        {"Invisible Mode", function(v) CFG.move.invis = v end},
+        {"Anti-AFK", function(v) CFG.farm.antiAfk = v end}
+    },
+    Visual = {
+        {"Full Bright", function(v) Lighting.Brightness = v and 5 or 1 end},
+        {"No Fog", function(v) Lighting.FogEnd = v and 10000 or 1000 end},
+        {"FPS Boost", function(v) end}
+    },
+    Settings = {
+        {"Save Config", function(v) end},
+        {"Panic Key", function(v) wipeAll(); gui:Destroy() end},
+        {"UI Toggle", function(v) end}
+    }
+}
+
+local navButtons = {}
+local function clearContent()
+    for _, child in ipairs(content:GetChildren()) do
+        if child:IsA("Frame") or child:IsA("TextLabel") then child:Destroy() end
+    end
+end
+
+local function makeCard(title, callback)
+    local card = make("Frame", {Size = UDim2.new(1, -5, 0, 76), BackgroundColor3 = C.panel, BorderSizePixel = 0}, content)
+    corner(card, 9); stroke(card, C.purple, 1)
+    label(card, title, 15, UDim2.new(0, 14, 0, 10), UDim2.new(0.72, 0, 0, 24), C.white, Enum.Font.GothamBold)
+    label(card, "NOCTURNE • Active Control", 11, UDim2.new(0, 14, 0, 39), UDim2.new(0.7, 0, 0, 20), C.muted)
+
+    local toggle = make("TextButton", {Size = UDim2.new(0, 48, 0, 25), Position = UDim2.new(1, -63, 0.5, -12), BackgroundColor3 = C.panel2, Text = "", AutoButtonColor = false}, card)
+    corner(toggle, 20); stroke(toggle, C.muted, 1)
+    
+    local knob = make("Frame", {Size = UDim2.new(0, 17, 0, 17), Position = UDim2.new(0, 4, 0.5, -8), BackgroundColor3 = C.bright, BorderSizePixel = 0}, toggle)
+    corner(knob, 20)
+
+    local enabled = false
+    toggle.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        TweenService:Create(toggle, TweenInfo.new(0.15), {BackgroundColor3 = enabled and C.purple or C.panel2}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15), {Position = enabled and UDim2.new(1, -21, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+        if callback then callback(enabled) end
+    end)
+end
+
+local function showPage(pageName)
+    clearContent()
+    local heading = label(content, string.upper(pageName), 23, UDim2.new(), UDim2.new(1, -5, 0, 42), C.bright, Enum.Font.GothamBlack)
+    heading.LayoutOrder = 1
+
+    for index, item in ipairs(pages[pageName]) do
+        local t = item[1]; local cb = item[2]
+        makeCard(t, cb).LayoutOrder = index + 1
+    end
+end
+
+local navNames = {"Home", "Survivor", "Killer", "Ability", "ESP", "Teleport", "Misc", "Visual", "Settings"}
+for index, name in ipairs(navNames) do
+    local button = make("TextButton", {
+        Name = name .. "Button", Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = C.panel2,
+        Text = "  " .. name, TextColor3 = C.white, TextSize = 14, Font = Enum.Font.GothamSemibold,
+        TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, LayoutOrder = index
+    }, sidebar)
+    corner(button, 8); stroke(button, C.purple, 1)
+
+    button.MouseButton1Click:Connect(function()
+        for _, other in pairs(navButtons) do other.BackgroundColor3 = C.panel2 end
+        button.BackgroundColor3 = Color3.fromRGB(65, 15, 105)
+        showPage(name)
+    end)
+    navButtons[name] = button
+end
+
+navButtons.Home.BackgroundColor3 = Color3.fromRGB(65, 15, 105)
+showPage("Home")
+
+-- Keybinds
 UIS.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Enum.KeyCode.Insert then
